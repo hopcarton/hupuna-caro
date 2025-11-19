@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic-Tac-Toe / Gomoku - LAN Game</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="peerjs.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header id="mainHeader">
+            <h1>🎮 Tic-Tac-Toe / Gomoku</h1>
+            <p class="subtitle">Play over LAN Wi-Fi</p>
+        </header>
+
+        <!-- Connection Screen -->
+        <div id="connectionScreen" class="screen active">
+            <div class="card compact">
+                <h2>Select Mode</h2>
+                <div class="button-group">
+                    <button id="hostBtn" class="btn btn-primary">
+                        Create Room
+                    </button>
+                    <button id="joinBtn" class="btn btn-secondary">
+                        Join Room
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Host Screen -->
+        <div id="hostScreen" class="screen">
+            <div class="card compact">
+                <h2>Create Room</h2>
+                <div class="mode-selection">
+                    <label class="mode-option">
+                        <input type="radio" name="gameMode" value="3x3" checked>
+                        <div class="mode-card">
+                            <h3>Tic-Tac-Toe 3x3</h3>
+                            <p>3 in a row</p>
+                        </div>
+                    </label>
+                    <label class="mode-option">
+                        <input type="radio" name="gameMode" value="gomoku">
+                        <div class="mode-card">
+                            <h3>Gomoku</h3>
+                            <p>5 in a row</p>
+                        </div>
+                    </label>
+                </div>
+                <div class="button-group">
+                    <button id="createRoomBtn" class="btn btn-primary">Create Room</button>
+                    <button id="backFromHostBtn" class="btn btn-text">Back</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Waiting Screen (Host) -->
+        <div id="waitingScreen" class="screen">
+            <div class="card compact">
+                <h2>Waiting for Player...</h2>
+                <div class="room-info">
+                    <div class="info-item">
+                        <span class="label">Room ID:</span>
+                        <span id="roomIdDisplay" class="value">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Mode:</span>
+                        <span id="modeDisplay" class="value">-</span>
+                    </div>
+                </div>
+                <div class="loading-spinner"></div>
+                <p class="waiting-text" id="waitingTextMain">Share room ID with other players</p>
+                <button id="cancelWaitingBtn" class="btn btn-text">Cancel</button>
+            </div>
+        </div>
+
+        <!-- Join Screen -->
+        <div id="joinScreen" class="screen">
+            <div class="card compact">
+                <h2>Join Room</h2>
+                <div class="input-group">
+                    <label for="roomIdInput">Room ID:</label>
+                    <input type="text" id="roomIdInput" placeholder="Enter room ID" maxlength="6">
+                </div>
+                <div class="button-group">
+                    <button id="connectBtn" class="btn btn-primary">Connect</button>
+                    <button id="backFromJoinBtn" class="btn btn-text">Back</button>
+                </div>
+                <div id="joinError" class="error-message"></div>
+            </div>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="gameScreen" class="screen">
+            <!-- 3x3 Board Layout -->
+            <div id="gameLayout3x3" class="game-layout-3x3">
+                <div class="game-header-3x3">
+                    <div class="header-left">
+                        <span id="yourSymbolText3x3" class="your-symbol">You are <span id="yourSymbolDisplay3x3" class="player-symbol-inline">-</span></span>
+                    </div>
+                    <div class="header-right">
+                        <span class="turn-label">Turn:</span>
+                        <span id="currentPlayerDisplay3x3" class="player-symbol-inline">-</span>
+                    </div>
+                </div>
+
+                <div class="layout-3x3-content">
+                    <!-- Sidebar bên trái -->
+                    <div class="sidebar-3x3">
+                        <div class="sidebar-section">
+                            <h3>Room Info</h3>
+                            <div class="info-item">
+                                <span class="label">Room ID:</span>
+                                <span id="roomIdSidebar3x3" class="value">-</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="label">Mode:</span>
+                                <span id="modeSidebar3x3" class="value">Tic-Tac-Toe 3x3</span>
+                            </div>
+                        </div>
+
+                        <div class="sidebar-section">
+                            <h3>Actions</h3>
+                            <div class="game-actions-sidebar">
+                                <button id="resetGameBtn" class="btn btn-secondary">Play Again</button>
+                                <button id="leaveGameBtn" class="btn btn-text">Leave Room</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Game Board bên phải -->
+                    <div class="board-area-3x3">
+                        <div id="board3x3" class="board-container board-3x3">
+                            <div class="board-grid">
+                                <!-- Cells will be generated by JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gomoku Board Layout với Sidebar -->
+            <div id="gameLayoutGomoku" class="game-layout-gomoku">
+                <div class="game-header-gomoku">
+                    <div class="header-left">
+                        <span id="yourSymbolText" class="your-symbol">You are <span id="yourSymbolDisplay" class="player-symbol-inline">-</span></span>
+                    </div>
+                    <div class="header-right">
+                        <span class="turn-label">Turn:</span>
+                        <span id="currentPlayerDisplayGomoku" class="player-symbol-inline">-</span>
+                    </div>
+                </div>
+
+                <div class="gomoku-layout-content">
+                    <!-- Sidebar bên trái -->
+                    <div class="gomoku-sidebar">
+                        <div class="sidebar-section">
+                            <h3>Room Info</h3>
+                            <div class="info-item">
+                                <span class="label">Room ID:</span>
+                                <span id="roomIdSidebar" class="value">-</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="label">Mode:</span>
+                                <span id="modeSidebar" class="value">Gomoku</span>
+                            </div>
+                        </div>
+
+                        <div class="sidebar-section">
+                            <h3>Actions</h3>
+                            <div class="game-actions-sidebar">
+                                <button id="resetGameBtnGomoku" class="btn btn-secondary">Play Again</button>
+                                <button id="leaveGameBtnGomoku" class="btn btn-text">Leave Room</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Game Board bên phải -->
+                    <div class="gomoku-board-area">
+                        <div id="boardGomoku" class="board-container board-gomoku">
+                            <div class="board-grid-16x16" id="boardGrid16x16">
+                                <!-- Cells will be generated by JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Game Over Modal -->
+            <div id="gameOverModal" class="modal">
+                <div class="modal-content">
+                    <h2 id="gameOverTitle">Game Over</h2>
+                    <p id="gameOverMessage"></p>
+                    <div class="modal-actions">
+                        <button id="playAgainBtn" class="btn btn-primary">Play Again</button>
+                        <button id="closeModalBtn" class="btn btn-text">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
+
