@@ -187,6 +187,17 @@ header h1 {
     color: var(--text-primary);
 }
 
+.btn-ai {
+    background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+    color: white;
+    box-shadow: 0 4px 15px rgba(139, 92, 246, 0.4);
+}
+
+.btn-ai:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(139, 92, 246, 0.6);
+}
+
 .btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;

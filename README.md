@@ -1,90 +1,165 @@
-# Tic-Tac-Toe / Gomoku - Game LAN
+# Tic-Tac-Toe & Gomoku - Chrome Extension Game
 
-Game Chrome Extension cho phép bạn chơi Tic-Tac-Toe (3x3) hoặc Gomoku (5 quân liên tiếp) qua mạng LAN Wi-Fi sử dụng công nghệ WebRTC peer-to-peer. Không cần server!
+**Version 2.0.0** - Multiplayer & AI Edition
 
-## Mô Tả
+A beautiful Chrome Extension game supporting both **multiplayer** (LAN/WebRTC) and **single-player AI** modes for Tic-Tac-Toe (3x3) and Gomoku (5-in-a-row on 30x16 board).
 
-**Tic-Tac-Toe / Gomoku - Game LAN** là một Chrome Extension cho phép chơi đa người chơi giữa các thiết bị trên cùng mạng Wi-Fi. Game sử dụng công nghệ **WebRTC peer-to-peer**, loại bỏ nhu cầu về server chuyên dụng. Chỉ cần cài đặt extension và bắt đầu chơi!
+---
 
-## Tính Năng
+## 🎮 Game Modes
 
-- 🎮 **Hai Chế Độ Chơi**:
-  - **Tic-Tac-Toe 3x3**: Bàn cờ 3x3 cổ điển, 3 quân liên tiếp để thắng
-  - **Gomoku**: Bàn cờ 30x16, 5 quân liên tiếp để thắng
+### 1. Multiplayer (LAN via WebRTC)
+- **Create Room**: Host a game and share room ID with friends
+- **Join Room**: Enter room ID to join a friend's game
+- Real-time peer-to-peer gameplay over local network
+- No server required - direct P2P connection
 
-- 🌐 **WebRTC Peer-to-Peer**: Chơi giữa các thiết bị khác nhau qua Wi-Fi mà không cần server
-- 🎯 **Hệ Thống Phòng Đơn Giản**: Tạo hoặc tham gia phòng với mã phòng 6 ký tự đơn giản
-- 🎨 **Giao Diện Hiện Đại**: Giao diện sạch sẽ, responsive với hiệu ứng mượt mà
-- 🔄 **Phân Bổ Ký Hiệu Tự Động**: Phân bổ ngẫu nhiên X/O với luân phiên giữa các ván
-- ✨ **Phản Hồi Trực Quan**: Các ô thắng được tô sáng với hiệu ứng trước khi kết thúc game
+### 2. Single Player (AI)
+- **Play with AI**: Challenge the computer
+- **3 Difficulty Levels**:
+  - **Easy**: Strategic play with frequent mistakes (70% smart, 30% random)
+  - **Medium**: Challenging AI with rare mistakes (90% smart, 10% random)
+  - **Hard**: Perfect play - Minimax for 3x3, advanced heuristics for Gomoku
 
-## Cài Đặt
+---
 
-1. Tải xuống hoặc clone repository này
-2. Mở Chrome và điều hướng đến `chrome://extensions/`
-3. Bật "Chế độ nhà phát triển" (toggle ở góc trên bên phải)
-4. Nhấp "Tải tiện ích đã đóng gói" và chọn thư mục extension
-5. Biểu tượng extension sẽ xuất hiện trên thanh công cụ Chrome của bạn
+## 🎯 Features
 
-## Cách Chơi
+✅ **Two Game Variants**
+- Tic-Tac-Toe 3x3 (3-in-a-row to win)
+- Gomoku 30x16 board (5-in-a-row to win)
 
-### Tạo Phòng (Host)
+✅ **Beautiful UI**
+- Modern dark theme with gradients
+- Smooth animations and transitions
+- Responsive design
+- Player icons for X and O
 
-1. Nhấp vào biểu tượng extension để mở popup
-2. Nhấp "Open Game" để khởi chạy game
-3. Nhấp "Create Room"
-4. Chọn chế độ chơi (Tic-Tac-Toe 3x3 hoặc Gomoku)
-5. Nhấp "Create Room" - bạn sẽ nhận được Mã Phòng 6 ký tự
-6. Chia sẻ Mã Phòng với người chơi khác
-7. Đợi người chơi khác tham gia
+✅ **Smart AI**
+- Pattern recognition and threat detection
+- Strategic positioning near existing pieces
+- Balanced offense and defense
 
-### Tham Gia Phòng
+✅ **Complete Gameplay**
+- Win/draw detection with highlighting
+- Play again functionality
+- Room info display
+- Turn indicator
 
-1. Nhấp vào biểu tượng extension và "Open Game"
-2. Nhấp "Join Room"
-3. Nhập Mã Phòng 6 ký tự được cung cấp bởi host
-4. Nhấp "Connect"
-5. Sau khi kết nối, game sẽ tự động bắt đầu
+---
 
-### Chơi Game
+## 📦 Installation
 
-- Nhấp vào ô trống để thực hiện nước đi
-- Game luân phiên lượt giữa các người chơi
-- Thắng bằng cách đạt 3 quân liên tiếp (Tic-Tac-Toe) hoặc 5 quân liên tiếp (Gomoku)
-- Nhấp "Play Again" sau khi game kết thúc để bắt đầu ván mới
-- Ký hiệu (X/O) luân phiên giữa các ván để công bằng
+1. Download or clone this repository
+2. Open Chrome and navigate to `chrome://extensions/`
+3. Enable "Developer mode" (top right)
+4. Click "Load unpacked"
+5. Select the extension folder
 
-## Chi Tiết Kỹ Thuật
+---
 
-- **Manifest V3**: Sử dụng Chrome Extension Manifest V3 mới nhất
-- **WebRTC**: Giao tiếp peer-to-peer qua PeerJS
-- **Vanilla JavaScript**: Không sử dụng framework, JavaScript thuần
-- **Modern CSS**: Thiết kế responsive với CSS Grid và Flexbox
-- **Service Worker**: Background script để quản lý extension
+## 🎲 How to Play
 
-## Yêu Cầu
+### Multiplayer Mode
+1. Click extension icon to open game
+2. Click "🌐 Create Room" to host
+3. Choose game mode (3x3 or Gomoku)
+4. Share the room ID with your friend
+5. Friend clicks "🔗 Join Room" and enters the ID
+6. Play!
 
-- Trình duyệt Chrome (hoặc trình duyệt dựa trên Chromium)
-- Hai thiết bị trên cùng mạng Wi-Fi
-- Không cần phần mềm bổ sung hoặc thiết lập server
+### AI Mode
+1. Click extension icon to open game
+2. Click "🤖 Play with AI"
+3. Choose game mode (3x3 or Gomoku)
+4. Select difficulty (Easy/Medium/Hard)
+5. Click "Start Game"
+6. You are always X, AI is O
+7. Challenge yourself!
 
-## Luật Chơi
+---
+
+## 🛠️ Technical Details
+
+- **Framework**: Vanilla JavaScript, HTML5, CSS3
+- **Multiplayer**: PeerJS (WebRTC) for P2P connection
+- **AI Algorithms**:
+  - Minimax with alpha-beta pruning (3x3)
+  - Heuristic evaluation with pattern scoring (Gomoku)
+  - Threat detection and blocking
+- **Manifest**: Chrome Extension Manifest V3
+- **Icons**: Custom X and O player icons
+
+---
+
+## 📝 Game Rules
 
 ### Tic-Tac-Toe (3x3)
-- Người chơi lần lượt đặt X hoặc O trên lưới 3x3
-- Người chơi đầu tiên đạt 3 quân liên tiếp (ngang, dọc hoặc chéo) thắng
-- Nếu tất cả 9 ô được lấp đầy mà không có người thắng, đó là hòa
+- 3x3 grid
+- Get 3 in a row (horizontal, vertical, or diagonal) to win
+- Draw if board fills with no winner
 
 ### Gomoku (30x16)
-- Người chơi lần lượt đặt X hoặc O trên lưới 30x16
-- Người chơi đầu tiên đạt 5 quân liên tiếp (ngang, dọc hoặc chéo) thắng
-- Không có điều kiện hòa - game tiếp tục cho đến khi ai đó thắng
+- 30 columns × 16 rows board
+- Get 5 in a row (horizontal, vertical, or diagonal) to win
+- Unlimited moves until someone wins
 
-## Khắc Phục Sự Cố
+---
 
-- **Không thể tham gia phòng**: Đảm bảo cả hai thiết bị đều trên cùng mạng Wi-Fi
-- **Mất kết nối**: Kiểm tra kết nối internet của bạn và thử lại
-- **Phòng đầy**: Mỗi phòng chỉ hỗ trợ 2 người chơi. Tạo phòng mới nếu cần
+## 🎨 AI Difficulty Explained
+
+| Difficulty | Strategy | Miss Rate | Best For |
+|------------|----------|-----------|----------|
+| **Easy** | 70% smart play, intentionally misses blocks 50% of the time | High | Beginners, learning the game |
+| **Medium** | 90% smart play, rarely misses | Low | Intermediate players |
+| **Hard** | 100% optimal play, never misses | None | Advanced players, serious challenge |
+
+---
+
+## 🔧 Development
+
+### Project Structure
+```
+├── manifest.json          # Extension manifest
+├── background/
+│   └── background.js      # Service worker (multiplayer state)
+├── popup/
+│   ├── popup.html        # Extension popup
+│   └── popup.js          
+├── game/
+│   ├── index.html        # Game UI
+│   ├── game.js           # Game logic & AI
+│   ├── style.css         # Styling
+│   └── peerjs.min.js     # WebRTC library
+└── icons/                # Game icons
+```
+
+### Key Functions
+- `startAiGame()` - Initialize AI mode
+- `botMove()` - AI move controller
+- `getEasyMove()` / `getMediumMove()` / `getHardMove3x3()` / `getHardMoveGomoku()` - AI difficulty algorithms
+- `findWinningMove()` - Detect critical threats
+- `evaluateGomokuPosition()` - Heuristic scoring for Gomoku
+
+---
+
+## 📄 Version History
+
+### Version 2.0.0 (2026-01-17)
+- ✨ Added AI mode with 3 difficulty levels
+- ✨ Implemented Minimax algorithm for 3x3
+- ✨ Implemented heuristic evaluation for Gomoku
+- ✨ Strategic AI with configurable error rates
+- � Updated UI with AI mode button and difficulty selection
+- 📝 Updated all documentation
+
+### Version 1.0.0 (Initial Release)
+- 🎮 Multiplayer mode via WebRTC (P2P)
+- 🎯 Two game modes: 3x3 and Gomoku
+- 🎨 Beautiful dark theme UI
+- ✅ Complete game logic with win detection
+
+---
 
 ## 📦 Về Hupuna Group
 
@@ -123,3 +198,5 @@ Chúng tôi chuyên cung cấp:
 ---
 
 © 2025 [Hupuna Group](https://hupuna.com) — All rights reserved.
+
+**Enjoy playing! 🎮🤖**

@@ -12,6 +12,10 @@ let isHost = false; // Track if we are the host (room creator)
 let hasPlayer2 = false; // Track if host already has a player 2
 let player2Connection = null; // Store player 2 connection
 
+// AI Mode State
+let isAiMode = false; // Track if we're in AI mode
+let difficultyLevel = null; // 'easy', 'medium', 'hard'
+
 // Removed infinite board state - using static 16x16 board
 
 // DOM Elements
@@ -20,6 +24,8 @@ const screens = {
     host: document.getElementById('hostScreen'),
     waiting: document.getElementById('waitingScreen'),
     join: document.getElementById('joinScreen'),
+    aiMode: document.getElementById('aiModeScreen'),
+    aiDifficulty: document.getElementById('aiDifficultyScreen'),
     game: document.getElementById('gameScreen')
 };
 
@@ -27,7 +33,7 @@ const screens = {
 document.addEventListener('DOMContentLoaded', () => {
     initializeEventListeners();
     initialize3x3Board();
-    
+
     // Remove server IP input (not needed for WebRTC)
     const serverIpGroup = document.getElementById('serverIpGroup');
     if (serverIpGroup) {
@@ -44,6 +50,15 @@ function initializeEventListeners() {
     // Connection Screen
     document.getElementById('hostBtn').addEventListener('click', () => showScreen('host'));
     document.getElementById('joinBtn').addEventListener('click', () => showScreen('join'));
+    document.getElementById('aiModeBtn').addEventListener('click', () => showScreen('aiMode'));
+
+    // AI Mode Screen
+    document.getElementById('continueToDifficultyBtn').addEventListener('click', () => showScreen('aiDifficulty'));
+    document.getElementById('backFromAiModeBtn').addEventListener('click', () => showScreen('connection'));
+
+    // AI Difficulty Screen
+    document.getElementById('startAiGameBtn').addEventListener('click', startAiGame);
+    document.getElementById('backFromDifficultyBtn').addEventListener('click', () => showScreen('aiMode'));
 
     // Host Screen
     document.getElementById('createRoomBtn').addEventListener('click', createRoom);
@@ -76,7 +91,7 @@ function showScreen(screenName) {
         screens[screenName].classList.add('active');
         currentScreen = screenName;
     }
-    
+
     // Ẩn header khi vào game
     const header = document.getElementById('mainHeader');
     if (header) {
@@ -97,19 +112,19 @@ function handleMessage(data) {
             gameMode = data.gameMode;
             const roomIdDisplay = document.getElementById('roomIdDisplay');
             if (roomIdDisplay) roomIdDisplay.textContent = data.roomId;
-            
+
             const ipDisplay = document.getElementById('ipDisplay');
             if (ipDisplay) {
                 ipDisplay.textContent = 'WebRTC P2P';
             }
-            
+
             const modeDisplay = document.getElementById('modeDisplay');
             if (modeDisplay) {
                 modeDisplay.textContent = data.gameMode === '3x3' ? 'Tic-Tac-Toe 3x3' : 'Gomoku';
             }
             // Don't set mySymbol here - it's already set in createRoom() with random X or O
             showScreen('waiting');
-            
+
             // Show WebRTC info
             const waitingTextMain = document.getElementById('waitingTextMain');
             if (waitingTextMain) {
@@ -242,7 +257,7 @@ function createWebRTCRoom(roomId, gameMode) {
                 });
                 return;
             }
-            
+
             // Accept connection - this is player 2
             hasPlayer2 = true;
             player2Connection = conn;
@@ -365,7 +380,7 @@ function createRoom() {
 
     // Use WebRTC for peer-to-peer play
     const newRoomId = generateRoomId();
-    
+
     createWebRTCRoom(newRoomId, selectedMode)
         .then((id) => {
             roomId = id;
@@ -449,8 +464,622 @@ function leaveGame() {
         dataConnection = null;
     }
     boardState.clear();
+
+    // Reset AI mode state
+    isAiMode = false;
+    difficultyLevel = null;
+
     showScreen('connection');
 }
+
+// ===== AI MODE FUNCTIONS =====
+
+function startAiGame() {
+    const selectedGameMode = document.querySelector('input[name="aiGameMode"]:checked').value;
+    const selectedDifficulty = document.querySelector('input[name="aiDifficulty"]:checked').value;
+    isAiMode = true;
+    difficultyLevel = selectedDifficulty;
+    gameMode = selectedGameMode;
+    mySymbol = 'X';
+    currentPlayer = 'X';
+    roomId = 'AI-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+    boardState.clear();
+    showScreen('game');
+    initializeGame();
+    updateDisplay();
+}
+
+function botMove() {
+    if (currentPlayer !== 'O' || !isAiMode) return;
+    setTimeout(() => {
+        let move = null;
+        switch (difficultyLevel) {
+            case 'easy': move = getEasyMove(); break;
+            case 'medium': move = getMediumMove(); break;
+            case 'hard':
+                move = gameMode === '3x3' ? getHardMove3x3() : getHardMoveGomoku();
+                break;
+        }
+        if (move) {
+            const { x, y } = move;
+            boardState.set(`${x},${y}`, 'O');
+            renderMove(x, y, 'O');
+            const winResult = checkWin(x, y, 'O');
+            if (winResult.won) {
+                currentPlayer = null;
+                showGameOver('O', winResult.cells);
+            } else if (gameMode === '3x3' && boardState.size === 9) {
+                currentPlayer = null;
+                showGameOver(null, []);
+            } else {
+                currentPlayer = 'X';
+                updateDisplay();
+            }
+        }
+    }, 500);
+}
+
+
+function getEasyMove() {
+    // Easy: Luôn chơi có chiến lược, nhưng đôi khi bỏ lỡ việc chặn (30% miss rate)
+
+    if (gameMode === 'gomoku') {
+        // Luôn cố gắng thắng nếu có thể
+        const winMove = findWinningMove('O');
+        if (winMove) return winMove;
+
+        // 70% cơ hội chặn nước thắng của người chơi (4 in a row)
+        if (Math.random() < 0.7) {
+            const blockWin = findWinningMove('X');
+            if (blockWin) return blockWin;
+        }
+
+        // 60% cơ hội tạo hoặc chặn Open Three
+        if (Math.random() < 0.6) {
+            // Thử tạo Open Three cho mình
+            const createOpenThree = findOpenThree('O');
+            if (createOpenThree) return createOpenThree;
+
+            // Thử chặn Open Three của đối thủ
+            const blockOpenThree = findOpenThree('X');
+            if (blockOpenThree) return blockOpenThree;
+        }
+
+        // Chơi có chiến lược gần quân cờ hiện có (không phải random!)
+        if (boardState.size > 0) {
+            const smartMove = findSmartGomokuMove();
+            if (smartMove) return smartMove;
+        }
+    } else {
+        // 3x3 mode
+        const requiredToBlock = 2;
+
+        // Luôn cố gắng thắng
+        const winMove = findBlockingMove('O', requiredToBlock);
+        if (winMove) return winMove;
+
+        // 70% cơ hội chặn
+        if (Math.random() < 0.7) {
+            const blockMove = findBlockingMove('X', requiredToBlock);
+            if (blockMove) return blockMove;
+        }
+    }
+
+    // Nếu không thắng/chặn, chơi có chiến lược (không random lung tung)
+    return getStrategicMove();
+}
+
+function getStrategicMove() {
+    // Chơi có chiến lược thay vì hoàn toàn random
+
+    // Với Gomoku, chơi gần quân cờ hiện có
+    if (gameMode === 'gomoku' && boardState.size > 0) {
+        const smartMove = findSmartGomokuMove();
+        if (smartMove) return smartMove;
+    }
+
+    // Với 3x3, ưu tiên trung tâm -> góc -> cạnh
+    if (gameMode === '3x3') {
+        // Trung tâm
+        if (!boardState.has('1,1')) return { x: 1, y: 1 };
+
+        // Góc
+        const corners = [
+            { x: 0, y: 0 }, { x: 2, y: 0 },
+            { x: 0, y: 2 }, { x: 2, y: 2 }
+        ];
+        for (const corner of corners) {
+            if (!boardState.has(`${corner.x},${corner.y}`)) return corner;
+        }
+
+        // Cạnh
+        const edges = [
+            { x: 1, y: 0 }, { x: 0, y: 1 },
+            { x: 2, y: 1 }, { x: 1, y: 2 }
+        ];
+        for (const edge of edges) {
+            if (!boardState.has(`${edge.x},${edge.y}`)) return edge;
+        }
+    }
+
+    // Fallback thành random (hiếm khi xảy ra)
+    return getRandomMove();
+}
+
+function getRandomMove() {
+    // Chỉ dùng làm fallback cuối cùng
+    const emptyCells = [];
+    const maxX = gameMode === '3x3' ? 3 : 30;
+    const maxY = gameMode === '3x3' ? 3 : 16;
+    for (let y = 0; y < maxY; y++) {
+        for (let x = 0; x < maxX; x++) {
+            if (!boardState.has(`${x},${y}`)) emptyCells.push({ x, y });
+        }
+    }
+    return emptyCells.length > 0 ? emptyCells[Math.floor(Math.random() * emptyCells.length)] : null;
+}
+
+function getMediumMove() {
+    const requiredToBlock = gameMode === '3x3' ? 2 : 4;
+
+    // For Gomoku, check for immediate winning move first (4 in a row)
+    if (gameMode === 'gomoku') {
+        // Check if AI can win in next move
+        const aiWinMove = findWinningMove('O');
+        if (aiWinMove) return aiWinMove;
+
+        // Check if player is about to win (4 in a row) - MUST block
+        const playerWinMove = findWinningMove('X');
+        if (playerWinMove) return playerWinMove;
+
+        // Check for Open Three - very important!
+        const createOpenThree = findOpenThree('O');
+        if (createOpenThree) return createOpenThree;
+
+        const blockOpenThree = findOpenThree('X');
+        if (blockOpenThree) return blockOpenThree;
+    }
+
+    // Check if we need to block player X
+    const blockMove = findBlockingMove('X', requiredToBlock);
+    if (blockMove) return blockMove;
+
+    // Check if we can win
+    const winMove = findBlockingMove('O', requiredToBlock);
+    if (winMove) return winMove;
+
+    // For Gomoku, play near existing pieces
+    if (gameMode === 'gomoku' && boardState.size > 0) {
+        const smartMove = findSmartGomokuMove();
+        if (smartMove) return smartMove;
+    }
+
+    // Fallback: chơi có chiến lược thay vì random
+    return getStrategicMove();
+}
+
+function findBlockingMove(player, required) {
+    const directions = [[1, 0], [0, 1], [1, 1], [1, -1]];
+    const maxX = gameMode === '3x3' ? 3 : 30;
+    const maxY = gameMode === '3x3' ? 3 : 16;
+    for (let y = 0; y < maxY; y++) {
+        for (let x = 0; x < maxX; x++) {
+            if (boardState.has(`${x},${y}`)) continue;
+            for (const [dx, dy] of directions) {
+                let count = 0;
+                for (let i = -required; i <= required; i++) {
+                    if (i === 0) continue;
+                    const checkX = x + dx * i;
+                    const checkY = y + dy * i;
+                    if (checkX < 0 || checkX >= maxX || checkY < 0 || checkY >= maxY) continue;
+                    if (boardState.get(`${checkX},${checkY}`) === player) count++;
+                }
+                if (count >= required) return { x, y };
+            }
+        }
+    }
+    return null;
+}
+
+function findWinningMove(player) {
+    // Find if player can win in the next move (has 4 in a row)
+    const maxX = 30, maxY = 16;
+    const directions = [[1, 0], [0, 1], [1, 1], [1, -1]];
+
+    for (let y = 0; y < maxY; y++) {
+        for (let x = 0; x < maxX; x++) {
+            if (boardState.has(`${x},${y}`)) continue;
+
+            // Try placing piece here and check if it creates 5 in a row
+            for (const [dx, dy] of directions) {
+                let count = 1;
+
+                // Count in positive direction
+                let checkX = x + dx, checkY = y + dy;
+                while (checkX >= 0 && checkX < maxX && checkY >= 0 && checkY < maxY &&
+                    boardState.get(`${checkX},${checkY}`) === player) {
+                    count++;
+                    checkX += dx;
+                    checkY += dy;
+                }
+
+                // Count in negative direction
+                checkX = x - dx;
+                checkY = y - dy;
+                while (checkX >= 0 && checkX < maxX && checkY >= 0 && checkY < maxY &&
+                    boardState.get(`${checkX},${checkY}`) === player) {
+                    count++;
+                    checkX -= dx;
+                    checkY -= dy;
+                }
+
+                // If this move creates 4 or more, it's critical
+                if (count >= 4) {
+                    return { x, y };
+                }
+            }
+        }
+    }
+    return null;
+}
+
+function findOpenThree(player) {
+    // Tìm hàng 3 trống 2 đầu (Open Three) - rất nguy hiểm vì có thể thành Open Four
+    const maxX = 30, maxY = 16;
+    const directions = [[1, 0], [0, 1], [1, 1], [1, -1]];
+
+    for (let y = 0; y < maxY; y++) {
+        for (let x = 0; x < maxX; x++) {
+            if (boardState.has(`${x},${y}`)) continue;
+
+            // Kiểm tra nếu đặt ở đây tạo/chặn được Open Three
+            for (const [dx, dy] of directions) {
+                let count = 1;
+                let openEnds = 0;
+
+                // Đếm hướng dương
+                let checkX = x + dx, checkY = y + dy;
+                while (checkX >= 0 && checkX < maxX && checkY >= 0 && checkY < maxY) {
+                    if (boardState.get(`${checkX},${checkY}`) === player) {
+                        count++;
+                        checkX += dx;
+                        checkY += dy;
+                    } else if (!boardState.has(`${checkX},${checkY}`)) {
+                        openEnds++;
+                        break;
+                    } else {
+                        break;
+                    }
+                }
+
+                // Đếm hướng âm
+                checkX = x - dx;
+                checkY = y - dy;
+                while (checkX >= 0 && checkX < maxX && checkY >= 0 && checkY < maxY) {
+                    if (boardState.get(`${checkX},${checkY}`) === player) {
+                        count++;
+                        checkX -= dx;
+                        checkY -= dy;
+                    } else if (!boardState.has(`${checkX},${checkY}`)) {
+                        openEnds++;
+                        break;
+                    } else {
+                        break;
+                    }
+                }
+
+                // Open Three: 3 quân liên tiếp với 2 đầu trống
+                if (count === 3 && openEnds === 2) {
+                    return { x, y };
+                }
+            }
+        }
+    }
+    return null;
+}
+
+function findSmartGomokuMove() {
+    // Find a move near existing pieces (within 1-2 cells)
+    const nearMoves = [];
+
+    boardState.forEach((_, key) => {
+        const [px, py] = key.split(',').map(Number);
+
+        // Check cells within distance 1-2
+        for (let dy = -2; dy <= 2; dy++) {
+            for (let dx = -2; dx <= 2; dx++) {
+                if (dx === 0 && dy === 0) continue;
+
+                const x = px + dx, y = py + dy;
+                if (x >= 0 && x < 30 && y >= 0 && y < 16 && !boardState.has(`${x},${y}`)) {
+                    const dist = Math.abs(dx) + Math.abs(dy);
+                    nearMoves.push({ x, y, dist });
+                }
+            }
+        }
+    });
+
+    if (nearMoves.length === 0) return null;
+
+    // Prefer closer moves
+    nearMoves.sort((a, b) => a.dist - b.dist);
+
+    // Return one of the closest moves randomly
+    const closestDist = nearMoves[0].dist;
+    const closestMoves = nearMoves.filter(m => m.dist === closestDist);
+
+    return closestMoves[Math.floor(Math.random() * closestMoves.length)];
+}
+
+function getHardMove3x3() {
+    let bestScore = -Infinity;
+    let bestMove = null;
+    for (let y = 0; y < 3; y++) {
+        for (let x = 0; x < 3; x++) {
+            if (!boardState.has(`${x},${y}`)) {
+                boardState.set(`${x},${y}`, 'O');
+                const score = minimax(boardState, 0, false, -Infinity, Infinity);
+                boardState.delete(`${x},${y}`);
+                if (score > bestScore) { bestScore = score; bestMove = { x, y }; }
+            }
+        }
+    }
+    return bestMove || getRandomMove();
+}
+
+function minimax(board, depth, isMaximizing, alpha, beta) {
+    if (checkWinner(board, 'O')) return 10 - depth;
+    if (checkWinner(board, 'X')) return depth - 10;
+    let isFull = true;
+    for (let y = 0; y < 3 && isFull; y++) {
+        for (let x = 0; x < 3; x++) {
+            if (!board.has(`${x},${y}`)) { isFull = false; break; }
+        }
+    }
+    if (isFull) return 0;
+    if (isMaximizing) {
+        let maxScore = -Infinity;
+        for (let y = 0; y < 3; y++) {
+            for (let x = 0; x < 3; x++) {
+                if (!board.has(`${x},${y}`)) {
+                    board.set(`${x},${y}`, 'O');
+                    maxScore = Math.max(maxScore, minimax(board, depth + 1, false, alpha, beta));
+                    board.delete(`${x},${y}`);
+                    alpha = Math.max(alpha, maxScore);
+                    if (beta <= alpha) break;
+                }
+            }
+        }
+        return maxScore;
+    } else {
+        let minScore = Infinity;
+        for (let y = 0; y < 3; y++) {
+            for (let x = 0; x < 3; x++) {
+                if (!board.has(`${x},${y}`)) {
+                    board.set(`${x},${y}`, 'X');
+                    minScore = Math.min(minScore, minimax(board, depth + 1, true, alpha, beta));
+                    board.delete(`${x},${y}`);
+                    beta = Math.min(beta, minScore);
+                    if (beta <= alpha) break;
+                }
+            }
+        }
+        return minScore;
+    }
+}
+
+function checkWinner(board, player) {
+    for (let y = 0; y < 3; y++) {
+        for (let x = 0; x < 3; x++) {
+            if (board.get(`${x},${y}`) === player && checkWinFrom(board, x, y, player, 3).won) return true;
+        }
+    }
+    return false;
+}
+
+function checkWinFrom(board, x, y, player, required) {
+    const directions = [[[0, 1], [0, -1]], [[1, 0], [-1, 0]], [[1, 1], [-1, -1]], [[1, -1], [-1, 1]]];
+    for (const direction of directions) {
+        let count = 1;
+        for (const [dx, dy] of direction) {
+            let checkX = x + dx, checkY = y + dy;
+            while (board.get(`${checkX},${checkY}`) === player) {
+                count++; checkX += dx; checkY += dy;
+            }
+        }
+        if (count >= required) return { won: true, cells: [] };
+    }
+    return { won: false, cells: [] };
+}
+
+function getHardMoveGomoku() {
+    // Check for immediate win first
+    const winMove = findWinningMove('O');
+    if (winMove) return winMove;
+
+    // Check if must block player's win
+    const blockWin = findWinningMove('X');
+    if (blockWin) return blockWin;
+
+    // Heuristic-based evaluation for Gomoku
+    let bestScore = -Infinity;
+    let bestMove = null;
+    const candidates = getGomokuCandidates();
+
+    for (const candidate of candidates) {
+        const x = candidate.x;
+        const y = candidate.y;
+        // Evaluate this position for both offense and defense
+        const offenseScore = evaluateGomokuPosition(x, y, 'O');
+        const defenseScore = evaluateGomokuPosition(x, y, 'X');
+
+        // Prioritize defense slightly more (1.2x weight)
+        const score = offenseScore + (defenseScore * 1.2);
+
+        if (score > bestScore) {
+            bestScore = score;
+            bestMove = { x: x, y: y };
+        }
+    }
+
+    return bestMove || getRandomMove();
+}
+
+function getGomokuCandidates() {
+    if (boardState.size === 0) {
+        // First move - center area  
+        return [{ x: 15, y: 8 }, { x: 14, y: 8 }, { x: 16, y: 8 }, { x: 15, y: 7 }, { x: 15, y: 9 }];
+    }
+
+    // If only one piece on board (player moved first), respond adjacent
+    if (boardState.size === 1) {
+        const firstMove = Array.from(boardState.keys())[0];
+        const [px, py] = firstMove.split(',').map(Number);
+
+        // Return adjacent cells to first move
+        const adjacent = [];
+        for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+                if (dx === 0 && dy === 0) continue;
+                const x = px + dx, y = py + dy;
+                if (x >= 0 && x < 30 && y >= 0 && y < 16) {
+                    adjacent.push({ x, y, priority: 1 });
+                }
+            }
+        }
+        return adjacent;
+    }
+
+    // Get cells within 2-cell radius, prioritizing closer cells
+    const candidateMap = new Map();
+
+    boardState.forEach((_, key) => {
+        const parts = key.split(',');
+        const x = Number(parts[0]);
+        const y = Number(parts[1]);
+
+        // Priority 1: Adjacent cells (distance 1)
+        for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+                if (dx === 0 && dy === 0) continue;
+                const newX = x + dx;
+                const newY = y + dy;
+                if (newX >= 0 && newX < 30 && newY >= 0 && newY < 16 && !boardState.has(newX + ',' + newY)) {
+                    const cellKey = newX + ',' + newY;
+                    if (!candidateMap.has(cellKey)) {
+                        candidateMap.set(cellKey, { x: newX, y: newY, priority: 1 });
+                    }
+                }
+            }
+        }
+
+        // Priority 2: Distance 2 cells
+        for (let dy = -2; dy <= 2; dy++) {
+            for (let dx = -2; dx <= 2; dx++) {
+                if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) continue;
+                const newX = x + dx;
+                const newY = y + dy;
+                if (newX >= 0 && newX < 30 && newY >= 0 && newY < 16 && !boardState.has(newX + ',' + newY)) {
+                    const cellKey = newX + ',' + newY;
+                    if (!candidateMap.has(cellKey)) {
+                        candidateMap.set(cellKey, { x: newX, y: newY, priority: 2 });
+                    }
+                }
+            }
+        }
+    });
+
+    // Convert to array and sort by priority (closer cells first)
+    const candidates = Array.from(candidateMap.values());
+    candidates.sort(function (a, b) { return a.priority - b.priority; });
+
+    // Giới hạn tối đa 30 candidates để tối ưu performance
+    return candidates.slice(0, 30);
+}
+
+function evaluateGomokuPosition(x, y, player) {
+    const directions = [[1, 0], [0, 1], [1, 1], [1, -1]];
+    let totalScore = 0;
+
+    for (const [dx, dy] of directions) {
+        let count = 1;
+        let openEnds = 0;
+        let blocked = 0;
+
+        // Check positive direction
+        let checkX = x + dx, checkY = y + dy;
+        let consecutiveCount = 0;
+        while (checkX >= 0 && checkX < 30 && checkY >= 0 && checkY < 16) {
+            if (boardState.get(`${checkX},${checkY}`) === player) {
+                count++;
+                consecutiveCount++;
+                checkX += dx;
+                checkY += dy;
+            } else if (!boardState.has(`${checkX},${checkY}`)) {
+                openEnds++;
+                break;
+            } else {
+                blocked++;
+                break;
+            }
+        }
+
+        // Check negative direction
+        checkX = x - dx;
+        checkY = y - dy;
+        while (checkX >= 0 && checkX < 30 && checkY >= 0 && checkY < 16) {
+            if (boardState.get(`${checkX},${checkY}`) === player) {
+                count++;
+                checkX -= dx;
+                checkY -= dy;
+            } else if (!boardState.has(`${checkX},${checkY}`)) {
+                openEnds++;
+                break;
+            } else {
+                blocked++;
+                break;
+            }
+        }
+
+        // Enhanced scoring based on patterns - ưu tiên Open patterns
+        let score = 0;
+        if (count >= 5) {
+            score = 1000000; // Winning move - highest priority
+        } else if (count === 4) {
+            if (openEnds === 2) {
+                score = 500000; // Open four - chắc chắn thắng lượt sau!
+            } else if (openEnds === 1) {
+                score = 8000; // Half-open four - strong threat
+            } else {
+                score = 200; // Blocked four - weak
+            }
+        } else if (count === 3) {
+            if (openEnds === 2) {
+                score = 15000; // Open three - CỰC KỲ QUAN TRỌNG! Có thể thành Open Four
+            } else if (openEnds === 1) {
+                score = 1500; // Half-open three
+            } else {
+                score = 100; // Blocked three
+            }
+        } else if (count === 2) {
+            if (openEnds === 2) {
+                score = 500; // Open two - good for building
+            } else if (openEnds === 1) {
+                score = 150; // Half-open two
+            } else {
+                score = 10; // Blocked two
+            }
+        } else if (count === 1) {
+            score = openEnds === 2 ? 20 : 5;
+        }
+
+        totalScore += score;
+    }
+
+    return totalScore;
+}
+
+// ===== END AI MODE FUNCTIONS =====
 
 
 // 3x3 Board Functions
@@ -473,7 +1102,7 @@ function initialize3x3Board() {
 function initialize30x16Board() {
     const grid = document.getElementById('boardGrid16x16');
     if (!grid) return;
-    
+
     grid.innerHTML = '';
     for (let y = 0; y < 16; y++) {
         for (let x = 0; x < 30; x++) {
@@ -503,7 +1132,7 @@ function initializeGame() {
 }
 
 function makeMove(x, y) {
-    if (!roomId) return;
+    if (!roomId && !isAiMode) return;
     if (currentPlayer !== mySymbol) {
         showError('Not your turn!');
         return;
@@ -525,6 +1154,30 @@ function makeMove(x, y) {
         }
     }
 
+    // AI Mode: Process move directly
+    if (isAiMode) {
+        boardState.set(`${x},${y}`, mySymbol);
+        renderMove(x, y, mySymbol);
+
+        // Check win condition
+        const winResult = checkWin(x, y, mySymbol);
+
+        if (winResult.won) {
+            currentPlayer = null;
+            showGameOver(mySymbol, winResult.cells);
+        } else if (gameMode === '3x3' && boardState.size === 9) {
+            currentPlayer = null;
+            showGameOver(null, []);
+        } else {
+            // Switch to AI's turn
+            currentPlayer = 'O';
+            updateDisplay();
+            // Trigger AI move after delay
+            botMove();
+        }
+        return;
+    }
+
     // WebRTC: Host processes all moves, Player 2 sends moves to host
     if (isHost) {
         // Host processes move directly
@@ -544,10 +1197,10 @@ function makeMove(x, y) {
 function processMoveWebRTC(x, y, player) {
     // Make the move
     boardState.set(`${x},${y}`, player);
-    
+
     // Check win condition
     const winResult = checkWin(x, y, player);
-    
+
     if (winResult.won) {
         // Game over - player wins
         currentPlayer = null;
@@ -594,7 +1247,7 @@ function processMoveWebRTC(x, y, player) {
         });
         renderMove(x, y, player);
     }
-    
+
     // Always update display after move
     updateDisplay();
 }
@@ -652,7 +1305,7 @@ function renderIconInCell(cell, player) {
 }
 
 function renderMove(x, y, player) {
-    const selector = gameMode === '3x3' 
+    const selector = gameMode === '3x3'
         ? `.board-cell[data-x="${x}"][data-y="${y}"]`
         : `.gomoku-cell-16x16[data-x="${x}"][data-y="${y}"]`;
     const cell = document.querySelector(selector);
@@ -702,7 +1355,7 @@ function updateDisplay() {
     const playerDisplay = document.getElementById('currentPlayerDisplay');
     const playerDisplayGomoku = document.getElementById('currentPlayerDisplayGomoku');
     const playerDisplay3x3 = document.getElementById('currentPlayerDisplay3x3');
-    
+
     if (currentPlayer) {
         updateElementWithIcon(playerDisplay, currentPlayer);
         updateElementWithIcon(playerDisplayGomoku, currentPlayer);
@@ -742,7 +1395,7 @@ function updateDisplay() {
 // Highlight winning cells with animation
 function highlightWinningCells(winningCells) {
     if (!winningCells || winningCells.length === 0) return;
-    
+
     // Highlight cells one by one with delay for animation effect
     winningCells.forEach(({ x, y }, index) => {
         setTimeout(() => {
@@ -774,16 +1427,28 @@ function showGameOver(winner, winningCells) {
         title.textContent = 'Draw!';
         message.textContent = 'No winner.';
     } else {
-        title.textContent = `${winner} Wins!`;
-        message.textContent = `Player ${winner} wins!`;
+        if (isAiMode) {
+            // AI mode messages
+            if (winner === 'X') {
+                title.textContent = 'You Win! 🎉';
+                message.textContent = 'Congratulations! You beat the AI!';
+            } else {
+                title.textContent = 'AI Wins! 🤖';
+                message.textContent = 'Better luck next time!';
+            }
+        } else {
+            // Multiplayer messages
+            title.textContent = `${winner} Wins!`;
+            message.textContent = `Player ${winner} wins!`;
+        }
     }
 
     // Show modal after highlighting animation completes
     // Delay = number of winning cells * 100ms + 300ms extra for visibility
-    const delay = winningCells && winningCells.length > 0 
-        ? (winningCells.length * 100) + 300 
+    const delay = winningCells && winningCells.length > 0
+        ? (winningCells.length * 100) + 300
         : 300;
-    
+
     setTimeout(() => {
         modal.classList.add('show');
     }, delay);
@@ -794,25 +1459,29 @@ function hideModal() {
 }
 
 function resetGame() {
-    if (!roomId) return;
-    
+    if (!roomId && !isAiMode) return;
+
     // Remove winning highlights
     document.querySelectorAll('.winning').forEach(cell => {
         cell.classList.remove('winning');
     });
-    
+
     // Reset board state
     boardState.clear();
     currentPlayer = 'X';
-    
-    // Alternate X/O for host
-    if (mySymbol === 'X' || mySymbol === 'O') {
+
+    // Alternate X/O for host or AI mode
+    if (isAiMode) {
+        // AI mode: keep player as X, AI as O
+        mySymbol = 'X';
+        currentPlayer = 'X';
+    } else if (mySymbol === 'X' || mySymbol === 'O') {
         // Host: alternate symbol
         mySymbol = mySymbol === 'X' ? 'O' : 'X';
         lastHostSymbol = mySymbol;
         // Determine player 2 symbol (opposite of host)
         const player2Symbol = mySymbol === 'X' ? 'O' : 'X';
-        
+
         if (dataConnection && dataConnection.open) {
             // Send reset with new symbols
             sendWebRTCMessage({
@@ -831,7 +1500,7 @@ function resetGame() {
             });
         }
     }
-    
+
     // Re-render board
     initializeGame();
     updateDisplay();

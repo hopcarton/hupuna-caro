@@ -20,11 +20,75 @@
                 <h2>Select Mode</h2>
                 <div class="button-group">
                     <button id="hostBtn" class="btn btn-primary">
-                        Create Room
+                        🌐 Create Room
                     </button>
                     <button id="joinBtn" class="btn btn-secondary">
-                        Join Room
+                        🔗 Join Room
                     </button>
+                    <button id="aiModeBtn" class="btn btn-ai">
+                        🤖 Play with AI
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Mode Selection Screen -->
+        <div id="aiModeScreen" class="screen">
+            <div class="card compact">
+                <h2>Select Game Mode</h2>
+                <div class="mode-selection">
+                    <label class="mode-option">
+                        <input type="radio" name="aiGameMode" value="3x3" checked>
+                        <div class="mode-card">
+                            <h3>Tic-Tac-Toe 3x3</h3>
+                            <p>3 in a row</p>
+                        </div>
+                    </label>
+                    <label class="mode-option">
+                        <input type="radio" name="aiGameMode" value="gomoku">
+                        <div class="mode-card">
+                            <h3>Gomoku</h3>
+                            <p>5 in a row</p>
+                        </div>
+                    </label>
+                </div>
+                <div class="button-group">
+                    <button id="continueToDifficultyBtn" class="btn btn-primary">Continue</button>
+                    <button id="backFromAiModeBtn" class="btn btn-text">Back</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Difficulty Selection Screen -->
+        <div id="aiDifficultyScreen" class="screen">
+            <div class="card compact">
+                <h2>Select Difficulty</h2>
+                <div class="mode-selection">
+                    <label class="mode-option">
+                        <input type="radio" name="aiDifficulty" value="easy" checked>
+                        <div class="mode-card difficulty-card">
+                            <h3>😊 Easy</h3>
+                            <p>Random moves</p>
+                        </div>
+                    </label>
+                    <label class="mode-option">
+                        <input type="radio" name="aiDifficulty" value="medium">
+                        <div class="mode-card difficulty-card">
+                            <h3>😐 Medium</h3>
+                            <p>Strategic blocking</p>
+                        </div>
+                    </label>
+                    <label class="mode-option">
+                        <input type="radio" name="aiDifficulty" value="hard">
+                        <div class="mode-card difficulty-card">
+                            <h3>😈 Hard</h3>
+                            <p>Perfect AI</p>
+                        </div>
+                    </label>
+                </div>
+                <div class="button-group">
+                    <button id="startAiGameBtn" class="btn btn-primary">Start Game</button>
+                    <button id="backFromDifficultyBtn" class="btn btn-text">Back</button>
                 </div>
             </div>
         </div>
